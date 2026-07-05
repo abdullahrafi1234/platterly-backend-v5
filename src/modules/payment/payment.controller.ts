@@ -26,9 +26,17 @@ const paymentCancel = catchAsync(async (req: Request, res: Response) => {
   res.redirect(`${process.env.CLIENT_URL}/orders?payment=cancelled`);
 });
 
+// Stripe
+const initStripePayment = catchAsync(async (req: Request, res: Response) => {
+  const orderId = req.params.orderId as string;
+  const url = await PaymentService.initStripePayment(orderId);
+  res.send({ url });
+});
+
 export const PaymentController = {
   initPayment,
   paymentSuccess,
   paymentFail,
   paymentCancel,
+  initStripePayment,
 };

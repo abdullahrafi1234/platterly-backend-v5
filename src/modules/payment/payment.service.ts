@@ -1,4 +1,5 @@
 import SSLCommerzPayment from "sslcommerz-lts";
+import Stripe from "stripe";
 import prisma from "../../config/db";
 
 const store_id = process.env.SSLCOMMERZ_STORE_ID as string;
@@ -58,8 +59,36 @@ const paymentFail = async (orderId: string) => {
   });
 };
 
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
+
+const initStripePayment = async (orderId: string) => {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) throw new Error("Order not found");
+
+  const session = await stripe.checkout.sessions.create({
+    payment_method_types: ["card"],
+    line_items: [
+      {
+        price_data: {
+          currency: "usd",
+          product_data: { name: "Platterly Order" },
+          unit_amount: Math.round(order.totalAmount * 100),
+        },
+        quantity: 1,
+      },
+    ],
+    mode: "payment",
+    success_url: `${process.env.CLIENT_URL}/orders?payment=success`,
+    cancel_url: `${process.env.CLIENT_URL}/orders?payment=cancelled`,
+    metadata: { orderId },
+  });
+
+  return session.url;
+};
+
 export const PaymentService = {
   initPayment,
   paymentSuccess,
   paymentFail,
+  initStripePayment,
 };
