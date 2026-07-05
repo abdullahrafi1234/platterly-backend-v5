@@ -111,6 +111,8 @@ model Order {
   deliveryAddress String
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+  paymentMethod   String      @default("COD")
+  paymentStatus   String      @default("PENDING")
 
   customer User        @relation(fields: [customerId], references: [id])
   items    OrderItem[]
